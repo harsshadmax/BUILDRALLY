@@ -4,22 +4,27 @@ BuildRally is a portable [Agent Skill](https://agentskills.io/specification) for
 
 Use the full workflow to build a project. Use the hackathon roles on their own when you only want to choose a problem, find a realistic differentiator, or prepare a pitch. BuildRally is a standalone skill and has no dependency on Ratifix.
 
-## Install in your coding agent
+## Quickstart
 
-BuildRally uses standard `SKILL.md` frontmatter and two Markdown playbooks. Copy `SKILL.md` and the entire `references/` directory into a lowercase `buildrally` folder at the location your host discovers. Keep one copy per project to avoid precedence and discovery issues.
+1. Download or clone this repository. Copy `SKILL.md` and `references/` into the project folder shown for your agent below.
+2. Open that project in your agent and paste the matching first prompt. Substitute your own idea if you have one.
+3. Expect Agent 01 to ask 7–10 requirements questions. When the blueprint is ready, review it and reply `APPROVED` to start building.
 
-| Coding agent | Documented project installation | How to start |
+Use one copy per project. For a hackathon brochure, attach it and ask for Agent 12 instead of starting the requirements interview.
+
+| Coding agent | Put the skill here | Paste this first prompt |
 | --- | --- | --- |
-| Codex | `.agents/skills/buildrally/` | Type `$buildrally` or select it from `/skills`. [Codex docs](https://learn.chatgpt.com/docs/build-skills) |
-| Claude Code | `.claude/skills/buildrally/` | Type `/buildrally`. [Claude Code docs](https://code.claude.com/docs/en/skills) |
-| GitHub Copilot in VS Code or supported Copilot agents | `.github/skills/buildrally/` or `.agents/skills/buildrally/` | Ask Copilot to use the BuildRally skill. [Copilot docs](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) |
-| Gemini CLI | `.agents/skills/buildrally/` or `.gemini/skills/buildrally/` | Check `/skills list`, then ask Gemini to use the BuildRally skill. [Gemini CLI docs](https://geminicli.com/docs/cli/skills/) |
-| Google Antigravity IDE and desktop app | `.agents/skills/buildrally/` | Type `/buildrally`. [Antigravity docs](https://antigravity.google/docs/skills/) |
-| Grok Build Agents Window | `.agents/skills/buildrally/` or `.cursor/skills/buildrally/` | Use the skill picker or ask the agent to use BuildRally. [Grok Build docs](https://docs.grok.com/build/agents-window/skills) |
-| Devin Local | `.agents/skills/buildrally/` or `.devin/skills/buildrally/` | Type `/buildrally`. [Devin docs](https://docs.devin.ai/desktop/devin-local/customizations#skills) |
-| OpenCode | `.agents/skills/buildrally/` or `.opencode/skills/buildrally/` | Ask OpenCode to load the BuildRally skill. [OpenCode docs](https://opencode.ai/docs/skills/) |
-| Cline | `.cline/skills/buildrally/` | Check the Skills tab and ask Cline to use BuildRally. [Cline docs](https://docs.cline.bot/customization/skills) |
-| Kilo Code | `.agents/skills/buildrally/` or `.kilo/skills/buildrally/` | Type `/buildrally` or select it in the skill menu. [Kilo docs](https://kilo.ai/docs/customize/skills) |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/buildrally/` | `$buildrally Plan a neighborhood tool-lending app.` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) | `.github/skills/buildrally/` or `.agents/skills/buildrally/` | In agent chat, `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/buildrally/` or `.agents/skills/buildrally/` | Confirm it with `/skills list`, then paste `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Google Antigravity IDE and desktop](https://antigravity.google/docs/skills/) | `.agents/skills/buildrally/` | Open or attach the project, then paste `/buildrally Plan a neighborhood tool-lending app.` |
+| [Grok Build Agents Window](https://docs.grok.com/build/agents-window/skills) | `.cursor/skills/buildrally/` or `.agents/skills/buildrally/` | `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations#skills) | `.devin/skills/buildrally/` or `.agents/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `.opencode/skills/buildrally/` or `.agents/skills/buildrally/` | `Load BuildRally and plan a neighborhood tool-lending app.` |
+| [Cline](https://docs.cline.bot/customization/skills) | `.cline/skills/buildrally/` | Check the **Skills** tab, then paste `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Kilo Code](https://kilo.ai/docs/customize/skills) | `.kilo/skills/buildrally/` or `.agents/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| Other agents | Attach or paste [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md) | `Use the attached BuildRally workflow to plan a neighborhood tool-lending app.` |
 
 A team using several hosts can share a single `.agents/skills/buildrally/` copy where all those hosts support that location. For other hosts, use their documented skill directory or the manual mode below. Hosted sessions must have access to the installed files in their own environment.
 
@@ -87,31 +92,13 @@ BuildRally uses roles to assign ownership. The 14 roles do not all run on every 
 
 ```mermaid
 flowchart TD
-    START["App idea or hackathon brochure"] --> SOURCE{"Brochure or problem selection?"}
-    SOURCE -->|Yes| A12["12 · Read rules and shortlist problems"]
-    A12 --> PICK["Developer chooses a problem"]
-    PICK --> A01
-    SOURCE -->|No| A01["01 · Clarify requirements"]
-    A01 --> RESEARCH{"Hackathon or novelty requested?"}
-    RESEARCH -->|Yes| A13["13 · Research prior art and select a differentiator"]
-    A13 --> A02
-    RESEARCH -->|No| A02["02 · Architecture, API, schema, and diagrams"]
-    A02 --> A03["03 · Design system and wireframes"]
-    A03 --> APPROVAL{"Gate 1 · Developer replies APPROVED?"}
-    APPROVAL -->|Revise| A01
-    APPROVAL -->|Approve| BUILD["Gate 2 · Theme and scoped build tasks"]
-    BUILD --> REVIEW["Gate 3 · 08 reviews contracts and security, then 11 checks logic"]
-    REVIEW --> CHECK{"Required tests pass and zero open Critical or High?"}
-    CHECK -->|No| FIX["Owning agent fixes findings and reruns checks"]
-    FIX --> REVIEW
-    CHECK -->|Yes| WALK["Gate 4 · 09 walks through the code and checks understanding"]
-    WALK --> PITCH{"Hackathon or pitch requested?"}
-    PITCH -->|Yes| A14["14 · Prepare evidence-backed pitch and demo"]
-    A14 --> RELEASE
-    PITCH -->|No| RELEASE["10 · Verify production build and prepare release checklist"]
-    RELEASE --> SHIP{"Live deployment requested and authorized?"}
-    SHIP -->|Yes| DEPLOY["Deploy and run smoke checks"]
-    SHIP -->|No| READY["Hand off verified build and release checklist"]
+    A["Idea or hackathon brief"] --> B["1. Plan and draw the blueprint"]
+    B --> C{"User replies APPROVED?"}
+    C -->|Revise| B
+    C -->|Yes| D["2. Build in assigned scopes"]
+    D --> E{"3. Tests pass and no open Critical or High issues?"}
+    E -->|Fix and retest| D
+    E -->|Yes| F["4. Walkthrough, optional pitch, and release prep"]
 ```
 
 ### Gate 1 · Requirements and blueprint
@@ -121,21 +108,6 @@ Agent 01 asks 7–10 questions about users, permissions, the MVP, data lifecycle
 ### Gate 2 · Isolated implementation
 
 Agent 03 writes the approved base theme. Database, backend, frontend, and external integrations work can proceed in parallel when file ownership and dependencies allow it. The coordinator assigns shared files, such as manifests and lockfiles, to one writer at a time. An agent that finds a missing route, schema field, or permission rule flags it for the contract owner. The build integrates against the real dependencies before this gate closes.
-
-```mermaid
-flowchart LR
-    PLAN["Approved contracts"] --> THEME["03 · Base theme"]
-    PLAN --> DB["04 · Database and storage"]
-    PLAN --> API["05 · Backend and authentication"]
-    PLAN --> UI["06 · Frontend"]
-    PLAN --> AI["07 · AI and external integrations"]
-    DB -->|Query interfaces| API
-    AI -->|Provider adapters| API
-    THEME -->|Design tokens| UI
-    API -->|Contract-matched endpoints| UI
-    API --> VERIFY["Integrated build"]
-    UI --> VERIFY
-```
 
 ### Gate 3 · Review and regression checks
 
