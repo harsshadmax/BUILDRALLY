@@ -1,8 +1,35 @@
 # BuildRally
 
-BuildRally is a Codex skill for taking a web app or hackathon project from a rough idea to a reviewed, release-ready build. Invoke it with `$buildrally` in the project you want to work on. It coordinates 14 specialist roles across four gates, asks for blueprint approval before implementation, and keeps research, engineering, and pitch work tied to evidence.
+BuildRally is a portable [Agent Skill](https://agentskills.io/specification) for taking a web app or hackathon project from a rough idea to a reviewed, release-ready build. Install the same `buildrally` folder in any host that supports Agent Skills, or use the [standalone prompt](BUILDRALLY_PROMPT.md) in a chat that accepts text or attachments. It coordinates 14 specialist roles across four gates, asks for blueprint approval before implementation, and keeps research, engineering, and pitch work tied to evidence.
 
 Use the full workflow to build a project. Use the hackathon roles on their own when you only want to choose a problem, find a realistic differentiator, or prepare a pitch. BuildRally is a standalone skill and has no dependency on Ratifix.
+
+## Install in your coding agent
+
+BuildRally uses standard `SKILL.md` frontmatter and two Markdown playbooks. Copy `SKILL.md` and the entire `references/` directory into a lowercase `buildrally` folder at the location your host discovers. Keep one copy per project to avoid precedence and discovery issues.
+
+| Coding agent | Documented project installation | How to start |
+| --- | --- | --- |
+| Codex | `.agents/skills/buildrally/` | Type `$buildrally` or select it from `/skills`. [Codex docs](https://learn.chatgpt.com/docs/build-skills) |
+| Claude Code | `.claude/skills/buildrally/` | Type `/buildrally`. [Claude Code docs](https://code.claude.com/docs/en/skills) |
+| GitHub Copilot in VS Code or supported Copilot agents | `.github/skills/buildrally/` or `.agents/skills/buildrally/` | Ask Copilot to use the BuildRally skill. [Copilot docs](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) |
+| Gemini CLI | `.agents/skills/buildrally/` or `.gemini/skills/buildrally/` | Check `/skills list`, then ask Gemini to use the BuildRally skill. [Gemini CLI docs](https://geminicli.com/docs/cli/skills/) |
+| Google Antigravity | `.agents/skills/buildrally/` | Type `/buildrally`. [Antigravity docs](https://antigravity.google/docs/skills/) |
+| Grok Build Agents Window | `.agents/skills/buildrally/` or `.cursor/skills/buildrally/` | Use the skill picker or ask the agent to use BuildRally. [Grok Build docs](https://docs.grok.com/build/agents-window/skills) |
+| Devin Local | `.agents/skills/buildrally/` or `.devin/skills/buildrally/` | Type `/buildrally`. [Devin docs](https://docs.devin.ai/desktop/devin-local/customizations#skills) |
+| OpenCode | `.agents/skills/buildrally/` or `.opencode/skills/buildrally/` | Ask OpenCode to load the BuildRally skill. [OpenCode docs](https://opencode.ai/docs/skills/) |
+| Cline | `.cline/skills/buildrally/` | Check the Skills tab and ask Cline to use BuildRally. [Cline docs](https://docs.cline.bot/customization/skills) |
+| Kilo Code | `.agents/skills/buildrally/` or `.kilo/skills/buildrally/` | Type `/buildrally` or select it in the skill menu. [Kilo docs](https://kilo.ai/docs/customize/skills) |
+
+A team using several hosts can share a single `.agents/skills/buildrally/` copy where all those hosts support that location. For other hosts, use their documented skill directory or the manual mode below. Hosted sessions must have access to the installed files in their own environment.
+
+### Use it without native skill loading
+
+- **Agent with file access:** Open the target project. Give the agent the path to the BuildRally folder and say, “Read `SKILL.md` and the playbooks linked from it, then use BuildRally for this task.”
+- **Chat-only agent:** Attach or paste [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md), then add your task. The prompt contains the four gates and both playbooks. You can use it for planning, document drafts, and review. Implementation, test results, and deployments depend on the host's tools and evidence.
+- **Prompt example for either mode:** “Use BuildRally for this app idea. Ask the Gate 1 questions and stop before implementation.” For a research-only task, “Use BuildRally Agent 12 on the attached brochure. Return the research brief only.”
+
+On hosts other than Codex, replace the `$buildrally` prefix in the examples below with your host's skill command or an explicit request to use BuildRally.
 
 ## Install in Codex
 
@@ -159,8 +186,20 @@ For research, BuildRally starts with the brochure and official organizer materia
 
 A role name does not grant filesystem access, extra agent slots, credentials, or deployment privileges. File ownership should be enforced with available isolation or serialized writes. Only explicitly authorized releases may proceed to a live environment.
 
+## Maintain the standalone prompt
+
+`SKILL.md` and the two playbooks are the source files. After editing them, regenerate the standalone prompt with Python 3:
+
+```bash
+python scripts/build_portable_prompt.py
+python scripts/build_portable_prompt.py --check
+```
+
+These commands are for maintainers. Users can use the committed prompt directly.
+
 ## Repository files
 
-- [SKILL.md](SKILL.md) contains the Codex entry point and gate rules.
+- [SKILL.md](SKILL.md) contains the host-neutral entry point and gate rules.
+- [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md) is the generated single-file version for agents without native skills.
 - [Engineering playbooks](references/agents.md) define the build, review, walkthrough, and release roles.
 - [Hackathon playbooks](references/hackathon.md) define brochure analysis, novelty research, and pitch preparation.
