@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a9269fa95bbbfb9bc2751dd0b44f351d6cb82cdb
+          ref: 5c3f731896b6c5061f176939f8cd83f53285ca9d
           path: candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -186,11 +186,24 @@ jobs:
       - name: Verify native skill discovery
         working-directory: probe
         run: python "$RUNNER_TEMP/buildrally-smoke.py"
-      - name: Verify live requirements interview and approval stop
+      - name: Verify live codex requirements interview and approval stop
+        if: matrix.host == 'codex'
         working-directory: probe
         env:
           RUN_LIVE: '1'
-          OPENAI_API_KEY: ${{ matrix.host == 'codex' && secrets.OPENAI_API_KEY || '' }}
-          ANTHROPIC_API_KEY: ${{ matrix.host == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
-          GEMINI_API_KEY: ${{ matrix.host == 'gemini' && secrets.GEMINI_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python "$RUNNER_TEMP/buildrally-smoke.py"
+      - name: Verify live claude requirements interview and approval stop
+        if: matrix.host == 'claude'
+        working-directory: probe
+        env:
+          RUN_LIVE: '1'
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python "$RUNNER_TEMP/buildrally-smoke.py"
+      - name: Verify live gemini requirements interview and approval stop
+        if: matrix.host == 'gemini'
+        working-directory: probe
+        env:
+          RUN_LIVE: '1'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python "$RUNNER_TEMP/buildrally-smoke.py"
