@@ -1,4 +1,5 @@
 name: BuildRally client smoke tests
+# Fresh attempt after repository-scoped credentials were configured.
 # Start a fresh run after enabling the provider credentials.
 on: [push]
 permissions:
