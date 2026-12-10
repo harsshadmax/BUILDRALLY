@@ -1,4 +1,5 @@
 name: BuildRally client smoke tests
+# Fresh credential check requested after the repository settings update.
 # Run against the simplified quickstart and workflow documentation.
 # Fresh attempt after repository-scoped credentials were configured.
 # Start a fresh run after enabling the provider credentials.
