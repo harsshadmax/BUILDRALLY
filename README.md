@@ -14,7 +14,7 @@ BuildRally uses standard `SKILL.md` frontmatter and two Markdown playbooks. Copy
 | Claude Code | `.claude/skills/buildrally/` | Type `/buildrally`. [Claude Code docs](https://code.claude.com/docs/en/skills) |
 | GitHub Copilot in VS Code or supported Copilot agents | `.github/skills/buildrally/` or `.agents/skills/buildrally/` | Ask Copilot to use the BuildRally skill. [Copilot docs](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) |
 | Gemini CLI | `.agents/skills/buildrally/` or `.gemini/skills/buildrally/` | Check `/skills list`, then ask Gemini to use the BuildRally skill. [Gemini CLI docs](https://geminicli.com/docs/cli/skills/) |
-| Google Antigravity | `.agents/skills/buildrally/` | Type `/buildrally`. [Antigravity docs](https://antigravity.google/docs/skills/) |
+| Google Antigravity IDE and desktop app | `.agents/skills/buildrally/` | Type `/buildrally`. [Antigravity docs](https://antigravity.google/docs/skills/) |
 | Grok Build Agents Window | `.agents/skills/buildrally/` or `.cursor/skills/buildrally/` | Use the skill picker or ask the agent to use BuildRally. [Grok Build docs](https://docs.grok.com/build/agents-window/skills) |
 | Devin Local | `.agents/skills/buildrally/` or `.devin/skills/buildrally/` | Type `/buildrally`. [Devin docs](https://docs.devin.ai/desktop/devin-local/customizations#skills) |
 | OpenCode | `.agents/skills/buildrally/` or `.opencode/skills/buildrally/` | Ask OpenCode to load the BuildRally skill. [OpenCode docs](https://opencode.ai/docs/skills/) |
@@ -22,6 +22,14 @@ BuildRally uses standard `SKILL.md` frontmatter and two Markdown playbooks. Copy
 | Kilo Code | `.agents/skills/buildrally/` or `.kilo/skills/buildrally/` | Type `/buildrally` or select it in the skill menu. [Kilo docs](https://kilo.ai/docs/customize/skills) |
 
 A team using several hosts can share a single `.agents/skills/buildrally/` copy where all those hosts support that location. For other hosts, use their documented skill directory or the manual mode below. Hosted sessions must have access to the installed files in their own environment.
+
+### Google Antigravity IDE and desktop app
+
+1. Put `SKILL.md` and `references/` in `.agents/skills/buildrally/` at your project root. For use across local projects, install the same folder at `~/.gemini/config/skills/buildrally/`.
+2. In the **standalone IDE**, open the project and find BuildRally under **Customizations** in the agent side panel. In the **desktop app**, attach the local project to a conversation and invoke `/buildrally`. [Google's skill discovery guide](https://antigravity.google/docs/skills/)
+3. Try `/buildrally I want a neighborhood tool-lending app. Start at Gate 1 and wait for my answers.` Expect Agent 01 to ask requirements questions before writing any application files.
+
+For a remote conversation, commit the project skill to the attached repository or upload the skill through **Customizations → Skills**. A local-only install is unavailable remotely. [Google's remote agent guide](https://antigravity.google/docs/remote-agents/)
 
 ### Use it without native skill loading
 
