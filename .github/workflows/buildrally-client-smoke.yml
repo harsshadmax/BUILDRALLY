@@ -1,4 +1,5 @@
 name: BuildRally client smoke tests
+# Start a fresh run after enabling the provider credentials.
 on: [push]
 permissions:
   contents: read
