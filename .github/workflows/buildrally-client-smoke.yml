@@ -1,4 +1,5 @@
 name: BuildRally client smoke tests
+# Run against the simplified quickstart and workflow documentation.
 # Fresh attempt after repository-scoped credentials were configured.
 # Start a fresh run after enabling the provider credentials.
 on: [push]
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5c3f731896b6c5061f176939f8cd83f53285ca9d
+          ref: bc2727a2f01b7e98fe7d5cf604198d057237a566
           path: candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
