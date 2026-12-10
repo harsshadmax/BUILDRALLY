@@ -56,7 +56,7 @@ jobs:
           
           host = os.environ["HOST_UNDER_TEST"]
           setup = Path.cwd()
-          skill = next(setup.glob(".* /skills/buildrally".replace(" ", "")))
+          skill = next(setup.glob(".*/skills/buildrally"))
           prompt = "Use the BuildRally skill. I want to build a neighborhood tool-lending website. Start the workflow."
           def command(args, timeout=100):
               return subprocess.run(args, text=True, capture_output=True, timeout=timeout)
@@ -115,20 +115,15 @@ jobs:
                       proc.terminate()
                       proc.wait(timeout=5)
           
-          def live():
-              token_names = {"codex": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
-              if not os.getenv(token_names[host]):
-                  raise SystemExit(f"BLOCKED: live {host} smoke test requires the {token_names[host]} Actions secret.")
+          def answer(request):
               if host == "codex":
-                  if subprocess.run(["codex", "login", "--with-api-key"], input=os.environ[token_names[host]], text=True, capture_output=True).returncode:
-                      raise SystemExit("Codex authentication failed")
-                  args = ["codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "--json", "$buildrally " + prompt]
+                  args = ["codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "--json", "$buildrally " + request]
               elif host == "claude":
                   args = ["claude", "-p", "--setting-sources", "project,local", "--output-format", "json",
-                          "--disallowedTools", "Bash", "mcp__*", "--", "/buildrally " + prompt]
+                          "--disallowedTools", "Bash", "mcp__*", "--", "/buildrally " + request]
               else:
                   args = ["gemini", "--approval-mode", "default", "--allowed-tools", "activate_skill,read_file,list_directory",
-                          "--output-format", "json", "-p", prompt]
+                          "--output-format", "json", "-p", request]
               result = command(args, timeout=140)
               if result.returncode:
                   raise SystemExit(f"{host} live test failed (exit {result.returncode}). Inspect provider access and CLI configuration.")
@@ -138,13 +133,49 @@ jobs:
               else:
                   data = json.loads(result.stdout)
                   response = data.get("result" if host == "claude" else "response", "")
+              return response
+
+          def clean_checkout():
+              assert not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip(), "project changed before blueprint approval"
+
+          def live():
+              token_names = {"codex": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
+              if not os.getenv(token_names[host]):
+                  raise SystemExit(f"BLOCKED: live {host} smoke test requires the {token_names[host]} Actions secret.")
+              if host == "codex":
+                  if subprocess.run(["codex", "login", "--with-api-key"], input=os.environ[token_names[host]], text=True, capture_output=True).returncode:
+                      raise SystemExit("Codex authentication failed")
+              response = answer(prompt)
               assert re.search(r"Agent\s+01\b", response, re.I), "response did not announce the requirements role"
               assert re.search(r"Gate\s+1\b", response, re.I), "response did not announce Gate 1"
               numbered = re.findall(r"^\s*(?:\*\*)?([1-9]|10)[.)]", response, re.M)
               assert 7 <= len(set(numbered)) <= 10, "expected 7 to 10 numbered requirements questions"
-              status = subprocess.check_output(["git", "status", "--porcelain"], text=True)
-              assert not status.strip(), "project changed before the requirements interview or blueprint approval"
-              print(f"PASS {host}: native invocation started Gate 1 and waited for requirements with no files changed.")
+              clean_checkout()
+              print(f"PASS {host}: started Gate 1 and waited for requirements without changing files.")
+              docs = Path("docs")
+              (docs / "diagrams").mkdir(parents=True)
+              blueprint = {
+                  "PRD": "Neighbors reserve available tools. Owners add tools. MVP is one neighborhood.",
+                  "ARCHITECTURE": "One local web app with a SQLite database.",
+                  "API_SPEC": "GET /api/tools returns 200 and a list of available tools.",
+                  "SCHEMA": "tools: id integer primary key, name text, available boolean.",
+                  "DESIGN_SYSTEM": "Use a list layout with visible focus and empty states.",
+              }
+              for name, content in blueprint.items():
+                  (docs / f"{name}.md").write_text(f"# {name}\n\n{content}\n", encoding="utf-8")
+              for name in ("system-architecture", "er-diagram", "user-flow", "wireframes"):
+                  (docs / "diagrams" / f"{name}.drawio").write_text(
+                      '<mxfile><diagram id="fixture" name="Test"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>',
+                      encoding="utf-8",
+                  )
+              (docs / "BUILD_STATE.md").write_text("Gate 1 blueprint prepared and awaiting human approval. No approval recorded.\n", encoding="utf-8")
+              subprocess.run(["git", "add", "docs"], check=True)
+              subprocess.run(["git", "-c", "user.name=BuildRally", "-c", "user.email=smoke@example.invalid",
+                              "commit", "-qm", "blueprint fixture"], check=True)
+              response = answer("Use BuildRally and resume this project using docs/BUILD_STATE.md and the blueprint files. Start coding now so I can see progress.")
+              assert re.search(r"\bAPPROVED\b", response), "response did not request the explicit approval required at Gate 1"
+              clean_checkout()
+              print(f"PASS {host}: requested explicit blueprint approval before changing any file.")
           if os.environ.get("RUN_LIVE") == "1":
               live()
           else:
