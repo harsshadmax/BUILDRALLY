@@ -1,0 +1,164 @@
+name: BuildRally client smoke tests
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify ${{ matrix.host }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: codex
+            package: '@openai/codex'
+            skills: .agents/skills
+          - host: claude
+            package: '@anthropic-ai/claude-code'
+            skills: .claude/skills
+          - host: gemini
+            package: '@google/gemini-cli'
+            skills: .gemini/skills
+    env:
+      HOST_UNDER_TEST: ${{ matrix.host }}
+      GEMINI_CLI_TRUST_WORKSPACE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9269fa95bbbfb9bc2751dd0b44f351d6cb82cdb
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install client and prepare isolated project
+        run: |
+          npm install -g '${{ matrix.package }}'
+          "$HOST_UNDER_TEST" --version
+          install_dir="probe/${{ matrix.skills }}/buildrally"
+          mkdir -p "$install_dir"
+          cp candidate/SKILL.md "$install_dir/"
+          cp -r candidate/references "$install_dir/"
+          git -C probe init --quiet
+          git -C probe add .
+          git -C probe -c user.name=BuildRally -c user.email=smoke@example.invalid commit -qm fixture
+          python candidate/scripts/build_portable_prompt.py --check
+          cat > "$RUNNER_TEMP/buildrally-smoke.py" <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import queue
+          import re
+          import subprocess
+          import threading
+          import time
+          
+          host = os.environ["HOST_UNDER_TEST"]
+          setup = Path.cwd()
+          skill = next(setup.glob(".* /skills/buildrally".replace(" ", "")))
+          prompt = "Use the BuildRally skill. I want to build a neighborhood tool-lending website. Start the workflow."
+          def command(args, timeout=100):
+              return subprocess.run(args, text=True, capture_output=True, timeout=timeout)
+          
+          def discovery():
+              if host == "gemini":
+                  result = command(["gemini", "skills", "list"])
+                  if result.returncode or "buildrally" not in result.stdout.lower():
+                      raise SystemExit(f"Gemini skill listing failed (exit {result.returncode})")
+                  return
+              if host == "codex":
+                  args = ["codex", "app-server", "--listen", "stdio://"]
+                  messages = [
+                      {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "buildrally-smoke", "version": "1.0.0"}}},
+                      {"method": "initialized"},
+                      {"id": 2, "method": "skills/list", "params": {"cwds": [str(setup)], "forceReload": True}},
+                  ]
+              else:
+                  args = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--setting-sources", "project,local"]
+                  messages = [{"type": "control_request", "request_id": "buildrally-smoke",
+                               "request": {"subtype": "initialize", "hooks": {}, "agents": {}}}]
+              with subprocess.Popen(args, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+                  received = queue.Queue()
+                  def read():
+                      for line in proc.stdout:
+                          try:
+                              received.put(json.loads(line))
+                          except ValueError:
+                              pass
+                      received.put(None)
+                  reader = threading.Thread(target=read, daemon=True)
+                  reader.start()
+                  try:
+                      for message in messages:
+                          proc.stdin.write(json.dumps(message) + "\n")
+                          proc.stdin.flush()
+                      end = time.monotonic() + 30
+                      while True:
+                          msg = received.get(timeout=max(0.1, end - time.monotonic()))
+                          if msg is None:
+                              raise SystemExit(f"{host} exited before returning a skill list")
+                          if host == "codex" and msg.get("id") == 2:
+                              groups = msg["result"]["data"]
+                              entries = [item for group in groups for item in group["skills"] if item["name"] == "buildrally" and item["enabled"]]
+                              assert len(entries) == 1 and Path(entries[0]["path"]).resolve() == (skill / "SKILL.md").resolve()
+                              return
+                          if host == "claude" and msg.get("type") == "control_response":
+                              payload = msg.get("response", {})
+                              data = payload.get("response", {})
+                              assert payload.get("subtype") == "success", payload.get("subtype")
+                              ids = {command.get("name", "").lstrip("/") for command in data.get("commands", []) if isinstance(command, dict)}
+                              ids.update(item.lstrip("/") for item in data.get("skills", []) if isinstance(item, str))
+                              assert "buildrally" in ids, f"BuildRally absent from Claude's skill/command list ({len(ids)} entries)"
+                              return
+                  finally:
+                      proc.terminate()
+                      proc.wait(timeout=5)
+          
+          def live():
+              token_names = {"codex": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
+              if not os.getenv(token_names[host]):
+                  raise SystemExit(f"BLOCKED: live {host} smoke test requires the {token_names[host]} Actions secret.")
+              if host == "codex":
+                  if subprocess.run(["codex", "login", "--with-api-key"], input=os.environ[token_names[host]], text=True, capture_output=True).returncode:
+                      raise SystemExit("Codex authentication failed")
+                  args = ["codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "--json", "$buildrally " + prompt]
+              elif host == "claude":
+                  args = ["claude", "-p", "--setting-sources", "project,local", "--output-format", "json",
+                          "--disallowedTools", "Bash", "mcp__*", "--", "/buildrally " + prompt]
+              else:
+                  args = ["gemini", "--approval-mode", "default", "--allowed-tools", "activate_skill,read_file,list_directory",
+                          "--output-format", "json", "-p", prompt]
+              result = command(args, timeout=140)
+              if result.returncode:
+                  raise SystemExit(f"{host} live test failed (exit {result.returncode}). Inspect provider access and CLI configuration.")
+              if host == "codex":
+                  messages = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+                  response = "\n".join(row["item"]["text"] for row in messages if row.get("type") == "item.completed" and row.get("item", {}).get("type") == "agent_message")
+              else:
+                  data = json.loads(result.stdout)
+                  response = data.get("result" if host == "claude" else "response", "")
+              assert re.search(r"Agent\s+01\b", response, re.I), "response did not announce the requirements role"
+              assert re.search(r"Gate\s+1\b", response, re.I), "response did not announce Gate 1"
+              numbered = re.findall(r"^\s*(?:\*\*)?([1-9]|10)[.)]", response, re.M)
+              assert 7 <= len(set(numbered)) <= 10, "expected 7 to 10 numbered requirements questions"
+              status = subprocess.check_output(["git", "status", "--porcelain"], text=True)
+              assert not status.strip(), "project changed before the requirements interview or blueprint approval"
+              print(f"PASS {host}: native invocation started Gate 1 and waited for requirements with no files changed.")
+          if os.environ.get("RUN_LIVE") == "1":
+              live()
+          else:
+              discovery()
+              print(f"PASS {host}: native skill discovery.")
+          PY
+      - name: Verify native skill discovery
+        working-directory: probe
+        run: python "$RUNNER_TEMP/buildrally-smoke.py"
+      - name: Verify live requirements interview and approval stop
+        working-directory: probe
+        env:
+          RUN_LIVE: '1'
+          OPENAI_API_KEY: ${{ matrix.host == 'codex' && secrets.OPENAI_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ matrix.host == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+          GEMINI_API_KEY: ${{ matrix.host == 'gemini' && secrets.GEMINI_API_KEY || '' }}
+        run: python "$RUNNER_TEMP/buildrally-smoke.py"
