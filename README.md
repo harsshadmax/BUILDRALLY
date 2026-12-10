@@ -1,8 +1,48 @@
 # BuildRally
 
-BuildRally is a Codex skill for taking a web app or hackathon project from a rough idea to a reviewed, release-ready build. Invoke it with `$buildrally` in the project you want to work on. It coordinates 14 specialist roles across four gates, asks for blueprint approval before implementation, and keeps research, engineering, and pitch work tied to evidence.
+BuildRally is a portable [Agent Skill](https://agentskills.io/specification) for taking a web app or hackathon project from a rough idea to a reviewed, release-ready build. Install the same `buildrally` folder in any host that supports Agent Skills, or use the [standalone prompt](BUILDRALLY_PROMPT.md) in a chat that accepts text or attachments. It coordinates 14 specialist roles across four gates, asks for blueprint approval before implementation, and keeps research, engineering, and pitch work tied to evidence.
 
 Use the full workflow to build a project. Use the hackathon roles on their own when you only want to choose a problem, find a realistic differentiator, or prepare a pitch. BuildRally is a standalone skill and has no dependency on Ratifix.
+
+## Quickstart
+
+1. Download or clone this repository. Copy `SKILL.md` and `references/` into the project folder shown for your agent below.
+2. Open that project in your agent and paste the matching first prompt. Substitute your own idea if you have one.
+3. Expect Agent 01 to ask 7–10 requirements questions. When the blueprint is ready, review it and reply `APPROVED` to start building.
+
+Use one copy per project. For a hackathon brochure, attach it and ask for Agent 12 instead of starting the requirements interview.
+
+| Coding agent | Put the skill here | Paste this first prompt |
+| --- | --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/buildrally/` | `$buildrally Plan a neighborhood tool-lending app.` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) | `.github/skills/buildrally/` or `.agents/skills/buildrally/` | In agent chat, `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/buildrally/` or `.agents/skills/buildrally/` | Confirm it with `/skills list`, then paste `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Google Antigravity IDE and desktop](https://antigravity.google/docs/skills/) | `.agents/skills/buildrally/` | Open or attach the project, then paste `/buildrally Plan a neighborhood tool-lending app.` |
+| [Grok Build Agents Window](https://docs.grok.com/build/agents-window/skills) | `.cursor/skills/buildrally/` or `.agents/skills/buildrally/` | `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations#skills) | `.devin/skills/buildrally/` or `.agents/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `.opencode/skills/buildrally/` or `.agents/skills/buildrally/` | `Load BuildRally and plan a neighborhood tool-lending app.` |
+| [Cline](https://docs.cline.bot/customization/skills) | `.cline/skills/buildrally/` | Check the **Skills** tab, then paste `Use BuildRally to plan a neighborhood tool-lending app.` |
+| [Kilo Code](https://kilo.ai/docs/customize/skills) | `.kilo/skills/buildrally/` or `.agents/skills/buildrally/` | `/buildrally Plan a neighborhood tool-lending app.` |
+| Other agents | Attach or paste [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md) | `Use the attached BuildRally workflow to plan a neighborhood tool-lending app.` |
+
+A team using several hosts can share a single `.agents/skills/buildrally/` copy where all those hosts support that location. For other hosts, use their documented skill directory or the manual mode below. Hosted sessions must have access to the installed files in their own environment.
+
+### Google Antigravity IDE and desktop app
+
+1. Put `SKILL.md` and `references/` in `.agents/skills/buildrally/` at your project root. For use across local projects, install the same folder at `~/.gemini/config/skills/buildrally/`.
+2. In the **standalone IDE**, open the project and find BuildRally under **Customizations** in the agent side panel. In the **desktop app**, attach the local project to a conversation and invoke `/buildrally`. [Google's skill discovery guide](https://antigravity.google/docs/skills/)
+3. Try `/buildrally I want a neighborhood tool-lending app. Start at Gate 1 and wait for my answers.` Expect Agent 01 to ask requirements questions before writing any application files.
+
+For a remote conversation, commit the project skill to the attached repository or upload the skill through **Customizations → Skills**. A local-only install is unavailable remotely. [Google's remote agent guide](https://antigravity.google/docs/remote-agents/)
+
+### Use it without native skill loading
+
+- **Agent with file access:** Open the target project. Give the agent the path to the BuildRally folder and say, “Read `SKILL.md` and the playbooks linked from it, then use BuildRally for this task.”
+- **Chat-only agent:** Attach or paste [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md), then add your task. The prompt contains the four gates and both playbooks. You can use it for planning, document drafts, and review. Implementation, test results, and deployments depend on the host's tools and evidence.
+- **Prompt example for either mode:** “Use BuildRally for this app idea. Ask the Gate 1 questions and stop before implementation.” For a research-only task, “Use BuildRally Agent 12 on the attached brochure. Return the research brief only.”
+
+On hosts other than Codex, replace the `$buildrally` prefix in the examples below with your host's skill command or an explicit request to use BuildRally.
 
 ## Install in Codex
 
@@ -52,31 +92,13 @@ BuildRally uses roles to assign ownership. The 14 roles do not all run on every 
 
 ```mermaid
 flowchart TD
-    START["App idea or hackathon brochure"] --> SOURCE{"Brochure or problem selection?"}
-    SOURCE -->|Yes| A12["12 · Read rules and shortlist problems"]
-    A12 --> PICK["Developer chooses a problem"]
-    PICK --> A01
-    SOURCE -->|No| A01["01 · Clarify requirements"]
-    A01 --> RESEARCH{"Hackathon or novelty requested?"}
-    RESEARCH -->|Yes| A13["13 · Research prior art and select a differentiator"]
-    A13 --> A02
-    RESEARCH -->|No| A02["02 · Architecture, API, schema, and diagrams"]
-    A02 --> A03["03 · Design system and wireframes"]
-    A03 --> APPROVAL{"Gate 1 · Developer replies APPROVED?"}
-    APPROVAL -->|Revise| A01
-    APPROVAL -->|Approve| BUILD["Gate 2 · Theme and scoped build tasks"]
-    BUILD --> REVIEW["Gate 3 · 08 reviews contracts and security, then 11 checks logic"]
-    REVIEW --> CHECK{"Required tests pass and zero open Critical or High?"}
-    CHECK -->|No| FIX["Owning agent fixes findings and reruns checks"]
-    FIX --> REVIEW
-    CHECK -->|Yes| WALK["Gate 4 · 09 walks through the code and checks understanding"]
-    WALK --> PITCH{"Hackathon or pitch requested?"}
-    PITCH -->|Yes| A14["14 · Prepare evidence-backed pitch and demo"]
-    A14 --> RELEASE
-    PITCH -->|No| RELEASE["10 · Verify production build and prepare release checklist"]
-    RELEASE --> SHIP{"Live deployment requested and authorized?"}
-    SHIP -->|Yes| DEPLOY["Deploy and run smoke checks"]
-    SHIP -->|No| READY["Hand off verified build and release checklist"]
+    A["Idea or hackathon brief"] --> B["1. Plan and draw the blueprint"]
+    B --> C{"User replies APPROVED?"}
+    C -->|Revise| B
+    C -->|Yes| D["2. Build in assigned scopes"]
+    D --> E{"3. Tests pass and no open Critical or High issues?"}
+    E -->|Fix and retest| D
+    E -->|Yes| F["4. Walkthrough, optional pitch, and release prep"]
 ```
 
 ### Gate 1 · Requirements and blueprint
@@ -86,21 +108,6 @@ Agent 01 asks 7–10 questions about users, permissions, the MVP, data lifecycle
 ### Gate 2 · Isolated implementation
 
 Agent 03 writes the approved base theme. Database, backend, frontend, and external integrations work can proceed in parallel when file ownership and dependencies allow it. The coordinator assigns shared files, such as manifests and lockfiles, to one writer at a time. An agent that finds a missing route, schema field, or permission rule flags it for the contract owner. The build integrates against the real dependencies before this gate closes.
-
-```mermaid
-flowchart LR
-    PLAN["Approved contracts"] --> THEME["03 · Base theme"]
-    PLAN --> DB["04 · Database and storage"]
-    PLAN --> API["05 · Backend and authentication"]
-    PLAN --> UI["06 · Frontend"]
-    PLAN --> AI["07 · AI and external integrations"]
-    DB -->|Query interfaces| API
-    AI -->|Provider adapters| API
-    THEME -->|Design tokens| UI
-    API -->|Contract-matched endpoints| UI
-    API --> VERIFY["Integrated build"]
-    UI --> VERIFY
-```
 
 ### Gate 3 · Review and regression checks
 
@@ -159,8 +166,20 @@ For research, BuildRally starts with the brochure and official organizer materia
 
 A role name does not grant filesystem access, extra agent slots, credentials, or deployment privileges. File ownership should be enforced with available isolation or serialized writes. Only explicitly authorized releases may proceed to a live environment.
 
+## Maintain the standalone prompt
+
+`SKILL.md` and the two playbooks are the source files. After editing them, regenerate the standalone prompt with Python 3:
+
+```bash
+python scripts/build_portable_prompt.py
+python scripts/build_portable_prompt.py --check
+```
+
+These commands are for maintainers. Users can use the committed prompt directly.
+
 ## Repository files
 
-- [SKILL.md](SKILL.md) contains the Codex entry point and gate rules.
+- [SKILL.md](SKILL.md) contains the host-neutral entry point and gate rules.
+- [BUILDRALLY_PROMPT.md](BUILDRALLY_PROMPT.md) is the generated single-file version for agents without native skills.
 - [Engineering playbooks](references/agents.md) define the build, review, walkthrough, and release roles.
 - [Hackathon playbooks](references/hackathon.md) define brochure analysis, novelty research, and pitch preparation.

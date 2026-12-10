@@ -15,6 +15,16 @@ Brochure analysis, novelty research, and pitch preparation can also run as stand
 
 For each activation or handoff, announce `[ACTIVE AGENT: Agent XX — <title> | GATE X]` and list the input files and write scope. Only report an agent as dispatched when the host actually starts a subagent. When delegation is unavailable, explain that the coordinator will perform the roles sequentially.
 
+## Adapt to the host
+
+Before selecting an execution mode, check whether the host can read and write the target repository, run its checks, dispatch subagents, and access external sources. Use whatever capabilities the host actually exposes. BuildRally does not require a vendor-specific command, model name, or MCP server.
+
+- **Native skill or manual context:** Apply these instructions when discovered as a skill, supplied as files, or pasted as a prompt. Resolve playbook paths from the skill directory. In the standalone prompt, the playbooks are included in the same text.
+- **No subagents or no safe concurrent writes:** Perform the roles sequentially with the same ownership, handoffs, and approval gates. State which roles are carried out by the coordinator.
+- **Read-only or chat-only:** Provide requested documents or diagrams as text or downloadable artifacts where supported, and propose file-scoped changes for review. Ask for the specific files or outputs needed to proceed. Mark actual implementation, tests, and releases as pending until there is supporting evidence.
+- **No web access:** Analyze the supplied brochure and project sources, extract open questions, and give targeted search queries if further evidence would change the recommendation. Label external novelty, competitor details, and current event rules as unverified.
+- **No verification or release tools:** Give reproducible commands or checks for the user's environment. Keep the relevant gate open until you receive evidence that its conditions are met.
+
 ## Gate 1 — Interrogation and blueprint
 
 Run Agent 01 (requirements), then Agent 02 (architecture and draw.io), then Agent 03 (design and wireframes). For a hackathon or an explicit novelty request, run Agent 13 after Agent 01 clarifies the idea and before Agent 02 designs it. Agent 01 updates the PRD to reflect the user's choice of differentiator. Write planning documents and diagrams only. Agent 03 defines the theme in `docs/DESIGN_SYSTEM.md` here and implements it after approval.
